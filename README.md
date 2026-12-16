@@ -12,6 +12,7 @@
 
 ## 使用说明
 
+
 把电脑上的 **DeepSeek Harness（DSH）** 搬到手机上：装这个 App，手机就能用 DSH。
 
 两个用法，任选：
@@ -23,41 +24,41 @@
 
 ## 【给 AI agent 的速查】如果你是被叫来帮忙装的，照这个做
 
-> 目标：让手机能访问电脑上的 DSH 的 web 端口，然后在 App「切换客户端」里填「地址 + token」。
+> 目标：让手机访问到电脑 DSH 的 web 端口，然后在 App「切换客户端」里填「地址 + token」。
 
-**第 0 步：找 `<PORT>` 和 `<TOKEN>`** —— DSH 启动时终端会打印：
+**先说端口（关键）**：手机 App 只认 `:57577`（白名单写死）。统一做法：
 
-```
-dsh web: http://127.0.0.1:<PORT>/?token=<TOKEN>
-```
+- 电脑 DSH 实际在 `127.0.0.1:<实际端口>`（**DSH 桌面版每次启动端口都会变**；`dsh --profile web` 默认 3080）
+- 用 portproxy 把 `IP:57577` 转到 `127.0.0.1:<实际端口>`
+- 手机上永远填 `IP:57577`
 
-- `<PORT>` = 端口。**DSH 默认是 3080**（用户改过 `--port` 的话以打印为准）
-- `<TOKEN>` = 那个 43 位字符串
-
-（找不到这行：`dsh --profile web` 会打印；或用下面的 token 服务）
-
-1. 取电脑地址 `IP`：`ipconfig` 看 IPv4（同 WiFi），或 `tailscale ip -4`（Tailscale）。**不要用 127.0.0.1**
-2. 管理员执行（转发端口）：
+0. 找 `<实际端口>` 和 `<TOKEN>`：DSH 启动时终端/日志会打印
    ```
-   netsh interface portproxy add v4tov4 listenaddress=IP listenport=PORT connectaddress=127.0.0.1 connectport=PORT
+   dsh web: http://127.0.0.1:<实际端口>/?token=<TOKEN>
+   ```
+   `<TOKEN>` 是 43 位字符串。找不到这行：跑一次 `dsh --profile web`（默认 3080）看它打印的
+1. 取电脑地址 `IP`：`ipconfig` 看 IPv4（同 WiFi），或 `tailscale ip -4`（Tailscale）。**不要用 127.0.0.1**
+2. 管理员执行（把 57577 转到 DSH 的实际端口）：
+   ```
+   netsh interface portproxy add v4tov4 listenaddress=IP listenport=57577 connectaddress=127.0.0.1 connectport=<实际端口>
    ```
 3. 放行防火墙：
    ```
-   netsh advfirewall firewall add rule name="DSH web" dir=in action=allow protocol=TCP localport=PORT
+   netsh advfirewall firewall add rule name="DSH web 57577" dir=in action=allow protocol=TCP localport=57577
    ```
-4. 在 `%USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml` 里加（已有 `- id: connection` 就只往里补一行 `- IP:PORT`）：
+4. 在 `%USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml` 里加（已有 `- id: connection` 就只往里补一行）：
    ```yaml
    - id: connection
      config:
        trustedHosts:
-         - IP:PORT
-         - 127.0.0.1:PORT
-         - localhost:PORT
+         - IP:57577
+         - 127.0.0.1:57577
+         - localhost:57577
    ```
 5. 重启 DSH
-6. 验证：`curl -s -o NUL -w "%{http_code}" http://IP:PORT/` → 应是 303/302/200/401（**403 = trustedHosts 没生效；连不上 = portproxy/防火墙/地址不对**）
-7. 手机：装 APK → 打开 → 左下角头像 →「切换客户端」→ 填 `IP:PORT` + `<TOKEN>` → 连接
-8. 可选：不想每次手填 token → 跑附件的 `dsh-token-svc.public.ps1 -Bind IP -DshPort PORT`（监听 57578），手机自动取 token
+6. 验证：`curl -s -o NUL -w "%{http_code}" http://IP:57577/` → 应是 303/302/200/401（**403 = trustedHosts 没生效；连不上 = portproxy/防火墙/地址不对**）
+7. 手机：装 APK → 打开 → 左下角头像 →「切换客户端」→ 填 `IP:57577` + `<TOKEN>` → 连接
+8. 可选：不想手填 token → 跑附件的 `dsh-token-svc.public.ps1 -Bind IP -DshPort <实际端口>`（监听 57578），手机自动取 token
 
 ---
 
@@ -72,17 +73,17 @@ dsh web: http://127.0.0.1:<PORT>/?token=<TOKEN>
 
 ## 二、连电脑上的 DSH
 
-### 第 0 步：拿到「端口」和「token」
+### 第 0 步：拿到「DSH 的实际端口」和「token」
 
-电脑 DSH 启动时，窗口/日志里会打印一行：
+电脑 DSH 启动时会打印一行：
 
 ```
-dsh web: http://127.0.0.1:<端口>/?token=<43 位字符串>
+dsh web: http://127.0.0.1:<实际端口>/?token=<43 位字符串>
 ```
 
-- **`<端口>`** 就是下面要用的端口。**DSH 默认 3080**；如果你用 `--port` 改过，以这行为准
-- **`<43 位字符串>`** 就是 token
-- 没有这行？试试 `dsh --profile web` 让它打印，或者看下面的 token 服务（它也会告诉你端口）
+- `<实际端口>` 是 DSH 网页真正在听的端口。**桌面版每次启动这个端口都会变**（不是固定的）；`dsh --profile web` 默认 3080
+- `<43 位字符串>` 就是 token
+- 找不到这行？跑一次 `dsh --profile web` 让它打印
 
 ### 第 1 步：电脑上准备（就两件事）
 
@@ -91,20 +92,20 @@ dsh web: http://127.0.0.1:<端口>/?token=<43 位字符串>
 - 手机和电脑在**同一个 WiFi**：电脑的局域网 IP（cmd 里 `ipconfig` 看「IPv4 地址」，例如 `192.168.1.10`）
 - 或者**两边都装 Tailscale**（同一个账号）：电脑的 Tailscale 地址（`100.x.x.x`）
 
-> 下面写 `<IP>` 和 `<PORT>` —— 换成你的实际值。
+> 下面写 `<IP>` 和 `<实际端口>` —— 换成你的实际值。**手机里填的端口固定是 57577**。
 
-#### ① 把端口转出来
+#### ① 把 57577 转到 DSH 的实际端口
 
-电脑 DSH 只监听自己的 `127.0.0.1:<PORT>`。要让手机能访问，用**管理员身份**打开 cmd：
+**管理员身份**打开 cmd：
 
 ```
-netsh interface portproxy add v4tov4 listenaddress=IP listenport=PORT connectaddress=127.0.0.1 connectport=PORT
+netsh interface portproxy add v4tov4 listenaddress=<IP> listenport=57577 connectaddress=127.0.0.1 connectport=<实际端口>
 ```
 
 再放行防火墙（同样管理员 cmd）：
 
 ```
-netsh advfirewall firewall add rule name="DSH web" dir=in action=allow protocol=TCP localport=PORT
+netsh advfirewall firewall add rule name="DSH web 57577" dir=in action=allow protocol=TCP localport=57577
 ```
 
 #### ② 让 DSH 认这个地址
@@ -115,23 +116,24 @@ netsh advfirewall firewall add rule name="DSH web" dir=in action=allow protocol=
 %USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml
 ```
 
-在**文件末尾**加：
+在**文件末尾**加（`<IP>` 换成实际地址；端口固定写 `57577`）：
 
 ```yaml
 - id: connection
   config:
     trustedHosts:
-      - IP:PORT
-      - 127.0.0.1:PORT
-      - localhost:PORT
+      - <IP>:57577
+      - 127.0.0.1:57577
+      - localhost:57577
 ```
 
-> ⚠️ 如果文件里已经有 `- id: connection` 这一段，**别重复加**，只在那段的 `trustedHosts:` 下面补一行 `- IP:PORT`。
+> ⚠️ 如果文件里已经有 `- id: connection` 这一段，**别重复加**，只在那段的 `trustedHosts:` 下面补一行 `- <IP>:57577`。
 > 保存 → **重启 DSH**。
+> ⚠️ 重启 DSH 后实际端口若变了，**只需重做 ①**（把 `connectport` 改成新的实际端口）；② 不用再动。
 
 #### ③ 验证通没通（1 秒）
 
-手机浏览器开 `http://IP:PORT/`：
+手机浏览器开 `http://<IP>:57577/`：
 
 - 看到标题是「连接到此 Host」的页面 → ✅ 通了
 - 打不开 → 回看 ①（portproxy / 防火墙 / 地址）
@@ -143,8 +145,8 @@ netsh advfirewall firewall add rule name="DSH web" dir=in action=allow protocol=
 
 | 字段 | 填什么 |
 |---|---|
-| 电脑地址（host:port） | `IP:PORT`，例如 `192.168.1.10:3080` |
-| 访问令牌（或整条带 token 的链接） | `<TOKEN>`，或 `http://IP:PORT/?token=<TOKEN>` 整条链接 |
+| 电脑地址（host:port） | `<IP>:57577`，例如 `192.168.1.10:57577` |
+| 访问令牌（或整条带 token 的链接） | `<TOKEN>`，或 `http://<IP>:57577/?token=<TOKEN>` 整条链接 |
 
 填好 → 点「连接」→ 进电脑 DSH。
 
@@ -159,11 +161,11 @@ netsh advfirewall firewall add rule name="DSH web" dir=in action=allow protocol=
 电脑上跑 `dsh-token-svc.public.ps1`（Windows + PowerShell 7，命令 `pwsh`）：
 
 ```
-pwsh -File dsh-token-svc.public.ps1 -Bind IP -DshPort PORT
+pwsh -File dsh-token-svc.public.ps1 -Bind <IP> -DshPort <实际端口>
 ```
 
 - `-Bind` 必填：和上面一样的 `<IP>`
-- `-DshPort <PORT>`：DSH 的端口。默认 **3080**（DSH 默认值）；你的不是 3080 就传 `<PORT>`
+- `-DshPort <实际端口>`：DSH 的端口。默认 **3080**；你的不是 3080 就传 `<实际端口>`
 - `-Port 57578`：token 服务自己的端口（默认）
 - 它扫 DSH 进程内存找 token，在 57578 上开 HTTP：`/dsh-token`（给 token）、`/check?token=X`（`ok`/`bad`）、`/health`
 - 有它：手机**自动**去 `http://IP:57578/dsh-token` 拿 token
@@ -175,6 +177,7 @@ netsh advfirewall firewall add rule name="DSH token 57578" dir=in action=allow p
 ```
 
 > 不跑也能用：对话框里手填 token。只是**每次点「切换客户端」都会弹一次框**（客户端靠 57578 的 `/check` 验 token，没服务就验不了）。
+> ⚠️ 重启 DSH 后它端口变了 → 记得用新的 `-DshPort` 重开这个脚本。
 
 <details>
 <summary>点开看：dsh-token-svc.public.ps1 完整脚本</summary>
@@ -379,15 +382,15 @@ while ($true) {
 |---|---|
 | 打开是「**连接到此 Host**」的 401 页 | token 不对或过期 → 退回本地，重新「切换客户端」填新 token |
 | **403 Host not allowed** | `trustedHosts` 没加或没重启 DSH（第二节 ②） |
-| 手机连不上电脑 | 同一 WiFi / 同一 Tailscale？防火墙放 `<PORT>` 没？地址带 `:<PORT>` 没？ |
-| token 老要重填 | 跑第三节的 token 服务 |
+| 手机连不上电脑 | 同一 WiFi / 同一 Tailscale？防火墙放 57577 没？地址是不是 `IP:57577`？ |
+| 重启 DSH 后连不上 | 它换了实际端口 → 重做第二节 ①（`connectport` 改成新的） |
+| token 老要重填 | 跑第三节的 token 服务（记得 `-DshPort` 跟上实际端口） |
 | 第一次打开很慢 | 正常，在解压内核 |
 
 ---
 
 ## 附：端口到底是几？
 
-DSH 的 web 服务默认端口是 **3080**（`dsh-web-app` 的配置默认值）；桌面版/你自己启动时打印的那行 URL 里就是实际端口。
-你自己的 DSH 若被设过 `--port` 或改过配置，就**以它启动打印的那行为准**。
-本文所有 `<PORT>` 都要换成那一行的端口号。
-
+- **手机 App 里填的（对外）**：永远是 **57577** —— App 的白名单只认这个端口，写别的会被当外链。
+- **DSH 网页实际在听的**：看它打印的 `http://127.0.0.1:<实际端口>/`。**桌面版每次启动都会变**（我们的实例今天是 57577 → 重启后变成 60085）；`dsh --profile web` 默认 3080。
+- portproxy 的活儿就是把这俩对上：`listenport=57577` → `connectport=<实际端口>`。
