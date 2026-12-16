@@ -120,6 +120,16 @@ export function apply(ctx, config = {}) {
   const log = (m) => { try { ctx.logger.info('[phone-bridge] ' + m); } catch {} };
   const bind = resolveBind(config);
   if (!bind) { log('no bind address: set config.bind or config.json {"bind":"<your LAN/Tailscale IP>"}'); return; }
+
+  // 把自己写进 DSH 的来客白名单（connection.trustedHosts）—— 免去手改 cordis.patch.yml
+  const authority = bind + ':' + ALIGN_PORT;
+  ctx.inject(['connection'], (cctx) => {
+    try {
+      const th = cctx.connection && cctx.connection.trustedHosts;
+      if (Array.isArray(th) && !th.includes(authority)) th.push(authority);
+    } catch {}
+  });
+
   ctx.inject(['webServer'], (sctx) => {
     const ws = sctx.webServer;
     sctx.effect(() => {
