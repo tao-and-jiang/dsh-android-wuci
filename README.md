@@ -4,7 +4,7 @@
 
 ## 📥 下载
 
-去本仓库的 **Releases** 页面下载 `DSH-开源NN.apk`（约 310MB——GitHub 不让把大文件放仓库里，所以走 Release 附件）。
+去本仓库的 **Releases** 页面下载 `DSH-android-NN.apk`（约 310MB——GitHub 不让把大文件放仓库里，所以走 Release 附件）。
 
 安装后请看下面的「使用说明」。
 
@@ -63,7 +63,7 @@ dsh web: http://127.0.0.1:<PORT>/?token=<TOKEN>
 
 ## 一、装 App
 
-1. 装 `DSH-开源NN.apk`
+1. 装 `DSH-android-NN.apk`
 2. 打开 → 按引导给权限（存储 / 通知 / 悬浮窗 / 电池 / 无障碍 / Shizuku / root —— 用到才给）
 3. **第一次打开要解压内核，约 1 分钟**，耐心等
 4. 进到 DSH 界面 → 用手机本地 DSH，直接用
