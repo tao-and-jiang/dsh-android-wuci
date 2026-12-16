@@ -363,6 +363,50 @@ while ($true) {
 
 ---
 
+---
+
+## 三点五、电脑端一键插件 dsh-phone-bridge（可选，Windows）
+
+「第 1 步 ① 的 portproxy」和「第三节的 token 服务」这两件事，可以交给一个 DSH 插件自动做：
+
+- **端口对齐**：插件直接从 DSH 读当前网页端口，把 `<你的地址>:57577 → 127.0.0.1:<实际端口>` 的转发对齐；DSH 重启换了端口也会自动跟上（每 3 秒核对一次）
+- **token 服务**：在 `<你的地址>:57578` 上提供 `/dsh-token`、`/check?token=`、`/health`，手机自动取 token
+
+装了它：**不用手敲 netsh，不用每次找 token**。手机里照旧填 `IP:57577`。
+（`trustedHosts` 那步 —— 第二节 ② —— 还是要做的。）
+
+### 安装（3 步）
+
+文件在本仓库 `plugin/` 目录（5 个：`index.js`、`scan-token.ps1`、`package.json`、`cordis.patch.yml`、`icon.svg`）。
+
+1. 把这 5 个文件放进 `C:\Users\<你>\.dsh\plugins\dsh-phone-bridge\`（没有目录就新建）
+2. 管理员 cmd 建一个目录联接：
+   ```
+   mklink /J "C:\Users\<你>\.dsh\profiles\desktop\node_modules\@local\dsh-phone-bridge" "C:\Users\<你>\.dsh\plugins\dsh-phone-bridge"
+   ```
+3. 编辑 `C:\Users\<你>\.dsh\profiles\desktop\package.json`：
+   - `dependencies` 里加一行：`"@local/dsh-phone-bridge": "link:C:/Users/<你>/.dsh/plugins/dsh-phone-bridge",`
+   - `dsh` → `profile` → `bundles` 数组里加一项：`"@local/dsh-phone-bridge"`
+4. 重启 DSH；浏览器打开 `http://<你的地址>:57578/health` 返回 `ok` 就是成了
+
+### 地址（bind）怎么定
+
+插件自己挑：**优先 Tailscale 地址（100.64.x.x）**，没有就挑局域网 IP（192.168.x / 10.x / 172.16-31）。
+想手动指定：在插件目录里放一个 `config.json`：
+
+```json
+{"bind":"192.168.1.10"}
+```
+
+重启 DSH。（手机里就填这个地址的 `:57577`。）
+
+### 注意
+
+- Windows only；DSH 要用管理员身份跑（netsh 要权限）
+- 防火墙可能要放行 57577、57578
+- 有了插件就不用跑 `dsh-token-svc.public.ps1` 了（二选一）
+- 如果 `health` 打不开：看看 DSH 日志里有没有 `[phone-bridge]` 的字样（没 bind 地址会提示）
+
 ## 四、控制台
 
 **左下角头像 →「控制台」**：引擎状态 / 会话管理 / 主题 / 诊断 等。
