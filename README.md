@@ -4,12 +4,13 @@
 
 ## 📥 下载
 
-**去本仓库的 **Releases** 页面下载  + "DSH-开源NN.apk" + **（APK 310MB，GitHub 不让放仓库文件里，走 Release 附件）。
+去本仓库的 **Releases** 页面下载 `DSH-开源NN.apk`（约 310MB——GitHub 不让把大文件放仓库里，所以走 Release 附件）。
 
 安装后请看下面的「使用说明」。
 
 ---
-# DSH 手机端 APK 使用说明（开源版）
+
+## 使用说明
 
 把电脑上的 **DeepSeek Harness（DSH）** 搬到手机上：装这个 App，手机就能用 DSH。
 
