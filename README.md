@@ -60,6 +60,8 @@
 7. 手机：装 APK → 打开 → 左下角头像 →「切换客户端」→ 填 `IP:57577` + `<TOKEN>` → 连接
 8. 可选：不想手填 token → 跑附件的 `dsh-token-svc.public.ps1 -Bind IP -DshPort <实际端口>`（监听 57578），手机自动取 token
 
+> 装了电脑端插件（见「三点五」）的话：上面的第 2、4 步（portproxy、trustedHosts）和 token 服务（第 8 步）都由插件自动完成，只需要装插件 + 重启 DSH，然后手机直接填 `IP:57577` 连接。
+
 ---
 
 ## 一、装 App
@@ -367,27 +369,32 @@ while ($true) {
 
 ## 三点五、电脑端一键插件 dsh-phone-bridge（可选，Windows）
 
-「第 1 步 ① 的 portproxy」和「第三节的 token 服务」这两件事，可以交给一个 DSH 插件自动做：
+装上它，手机连电脑 DSH 需要的**电脑端三件事全自动**：
 
-- **端口对齐**：插件直接从 DSH 读当前网页端口，把 `<你的地址>:57577 → 127.0.0.1:<实际端口>` 的转发对齐；DSH 重启换了端口也会自动跟上（每 3 秒核对一次）
+- **端口对齐**：从 DSH 读当前网页端口，把 `<你的地址>:57577 → 127.0.0.1:<实际端口>` 的转发对齐；DSH 重启换了端口也自动跟上（每 3 秒核对）
 - **token 服务**：在 `<你的地址>:57578` 上提供 `/dsh-token`、`/check?token=`、`/health`，手机自动取 token
+- **来客白名单**：激活时自己把 `<你的地址>:57577` 加进 DSH 的 `connection.trustedHosts` → **不用改 `cordis.patch.yml`**
 
-装了它：**不用手敲 netsh，不用每次找 token**。手机里照旧填 `IP:57577`。
-（`trustedHosts` 那步 —— 第二节 ② —— 还是要做的。）
+装了它之后：**不用敲 netsh、不用改 trustedHosts、不用找 token**。手机里填 `<你的地址>:57577` 就能连。
 
-### 安装（3 步）
+### 安装
 
-文件在本仓库 `plugin/` 目录（5 个：`index.js`、`scan-token.ps1`、`package.json`、`cordis.patch.yml`、`icon.svg`）。
+文件在本仓库 `plugin/` 目录（`index.js`、`scan-token.ps1`、`package.json`、`cordis.patch.yml`、`icon.svg`）；仓库根目录还有一键脚本 `install.ps1`。
 
-1. 把这 5 个文件放进 `C:\Users\<你>\.dsh\plugins\dsh-phone-bridge\`（没有目录就新建）
-2. 管理员 cmd 建一个目录联接：
-   ```
-   mklink /J "C:\Users\<你>\.dsh\profiles\desktop\node_modules\@local\dsh-phone-bridge" "C:\Users\<你>\.dsh\plugins\dsh-phone-bridge"
-   ```
-3. 编辑 `C:\Users\<你>\.dsh\profiles\desktop\package.json`：
-   - `dependencies` 里加一行：`"@local/dsh-phone-bridge": "link:C:/Users/<你>/.dsh/plugins/dsh-phone-bridge",`
-   - `dsh` → `profile` → `bundles` 数组里加一项：`"@local/dsh-phone-bridge"`
-4. 重启 DSH；浏览器打开 `http://<你的地址>:57578/health` 返回 `ok` 就是成了
+**方式 A —— 一键脚本（推荐，最省事）**：管理员身份在仓库目录运行
+
+```
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+它做：拷插件到 `~\.dsh\plugins\dsh-phone-bridge\` → 建 junction → 在 profile 的 `package.json` 里登记 → （保险）也把 trustedHosts 写进 `cordis.patch.yml` → 防火墙放行 57577/57578。跑完**重启 DSH**。
+
+**方式 B —— DSH 自己的插件页装**：DSH 插件页 → 添加插件 → 选 `plugin/` 这个目录（DSH 会自己装好）→ 重启 DSH。
+（若报 pnpm/运行时缺失，就用方式 A。）
+
+**方式 C —— 手工 3 步兜底**：拷 5 个文件到 `~\.dsh\plugins\dsh-phone-bridge\` → `mklink /J` 到 `~\.dsh\profiles\desktop\node_modules\@local\dsh-phone-bridge` → 改 profile `package.json` 的 `dependencies`（`link:` 指向它）和 `dsh.profile.bundles`（加 `@local/dsh-phone-bridge`）→ 重启 DSH。
+
+验证：浏览器开 `http://<你的地址>:57578/health` 返回 `ok` → 插件起来了。
 
 ### 地址（bind）怎么定
 
@@ -402,8 +409,8 @@ while ($true) {
 
 ### 注意
 
-- Windows only；DSH 要用管理员身份跑（netsh 要权限）
-- 防火墙可能要放行 57577、57578
+- Windows only；DSH 要以管理员身份跑（netsh 要权限）
+- 防火墙一般不用管（DSH 桌面版自带 `deepseek harness.exe` 入站允许）；`install.ps1` 里那两条是保险
 - 有了插件就不用跑 `dsh-token-svc.public.ps1` 了（二选一）
 - 如果 `health` 打不开：看看 DSH 日志里有没有 `[phone-bridge]` 的字样（没 bind 地址会提示）
 
