@@ -380,6 +380,7 @@ while ($true) {
 ### 安装
 
 文件在本仓库 `plugin/` 目录（`index.js`、`scan-token.ps1`、`package.json`、`cordis.patch.yml`、`icon.svg`）；仓库根目录还有一键脚本 `install.ps1`。
+也可以直接在 **Releases** 里下载 `dsh-phone-bridge-plugin-1.0.1.zip`（解压出来就是 `plugin/` 目录）。
 
 **方式 A —— 一键脚本（推荐，最省事）**：管理员身份在仓库目录运行
 
