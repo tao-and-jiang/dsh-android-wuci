@@ -12,7 +12,6 @@
 
 ## 使用说明
 
-
 把电脑上的 **DeepSeek Harness（DSH）** 搬到手机上：装这个 App，手机就能用 DSH。
 
 两个用法，任选：
@@ -42,7 +41,7 @@
    ```
    netsh interface portproxy add v4tov4 listenaddress=IP listenport=57577 connectaddress=127.0.0.1 connectport=<实际端口>
    ```
-3. 放行防火墙：
+3. 放行防火墙（一般不用——DSH 桌面版已带 `deepseek harness.exe` 入站规则；不确定就跳过）：
    ```
    netsh advfirewall firewall add rule name="DSH web 57577" dir=in action=allow protocol=TCP localport=57577
    ```
@@ -104,7 +103,7 @@ dsh web: http://127.0.0.1:<实际端口>/?token=<43 位字符串>
 netsh interface portproxy add v4tov4 listenaddress=<IP> listenport=57577 connectaddress=127.0.0.1 connectport=<实际端口>
 ```
 
-再放行防火墙（同样管理员 cmd）：
+再放行防火墙（同样管理员 cmd；**一般不需要**——DSH 桌面版已带 `deepseek harness.exe` 入站允许，跳过也行）：
 
 ```
 netsh advfirewall firewall add rule name="DSH web 57577" dir=in action=allow protocol=TCP localport=57577
@@ -180,6 +179,7 @@ netsh advfirewall firewall add rule name="DSH token 57578" dir=in action=allow p
 
 > 不跑也能用：对话框里手填 token。只是**每次点「切换客户端」都会弹一次框**（客户端靠 57578 的 `/check` 验 token，没服务就验不了）。
 > ⚠️ 重启 DSH 后它端口变了 → 记得用新的 `-DshPort` 重开这个脚本。
+> 💡 更省事的是「三点五」的桥插件：端口自动对齐、token 自动给、trustedHosts 自动加（装了这个就不用本节脚本了）。
 
 <details>
 <summary>点开看：dsh-token-svc.public.ps1 完整脚本</summary>
@@ -433,10 +433,10 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 | 现象 | 原因 / 怎么办 |
 |---|---|
 | 打开是「**连接到此 Host**」的 401 页 | token 不对或过期 → 退回本地，重新「切换客户端」填新 token |
-| **403 Host not allowed** | `trustedHosts` 没加或没重启 DSH（第二节 ②） |
+| **403 Host not allowed** | `trustedHosts` 里没有这个地址。装了插件的话：确认插件活着（`/health`=ok）并重启过 DSH；没装插件 → 第二节 ② |
 | 手机连不上电脑 | 同一 WiFi / 同一 Tailscale？防火墙放 57577 没？地址是不是 `IP:57577`？ |
-| 重启 DSH 后连不上 | 它换了实际端口 → 重做第二节 ①（`connectport` 改成新的） |
-| token 老要重填 | 跑第三节的 token 服务（记得 `-DshPort` 跟上实际端口） |
+| 重启 DSH 后连不上 | DSH 每次重启会换实际端口。装了插件 → 自动对齐（等几秒，看 `/health`）；没装 → 重做第二节 ① |
+| token 老要重填 | 装插件（三点五，推荐）或跑第三节的 token 服务 |
 | 第一次打开很慢 | 正常，在解压内核 |
 
 ---
